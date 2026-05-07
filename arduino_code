@@ -1,0 +1,94 @@
+#include <SoftwareSerial.h>
+
+SoftwareSerial BT(2, 3);
+
+int IN1 = 8;
+int IN2 = 9;
+int ENA = 10;
+int buzzer = 7;
+
+String correctPIN = "1234";
+String received = "";
+int wrongAttempts = 0;
+
+void setup() {
+  Serial.begin(9600);
+  BT.begin(9600);
+  pinMode(IN1, OUTPUT);
+  pinMode(IN2, OUTPUT);
+  pinMode(ENA, OUTPUT);
+  pinMode(buzzer, OUTPUT);
+  digitalWrite(buzzer, LOW);
+  Serial.println("System Ready");
+}
+
+void loop() {
+  while (BT.available()) {
+    char c = BT.read();
+    if (c == '#' || c == '\n') {
+      processCommand(received);
+      received = "";
+    } else {
+      received += c;
+    }
+  }
+}
+
+void processCommand(String cmd) {
+  cmd.trim();
+  Serial.println("Received: " + cmd);
+
+  if (cmd == "C") {
+    lockMotor();
+    BT.println("LOCKED");
+    return;
+  }
+
+  if (cmd == "O") {
+    Serial.println("Unlock request");
+    return;
+  }
+
+  if (cmd == correctPIN) {
+    unlockMotor();
+    BT.println("UNLOCKED");
+    wrongAttempts = 0;
+  } else {
+    wrongAttempts++;
+    BT.println("WRONG PIN");
+    if (wrongAttempts >= 3) {
+      longBuzzer();
+      wrongAttempts = 0;
+    }
+  }
+}
+
+void unlockMotor() {
+  Serial.println("Unlocking...");
+  digitalWrite(IN1, HIGH);
+  digitalWrite(IN2, LOW);
+  analogWrite(ENA, 200);
+  delay(3000);
+  stopMotor();
+}
+
+void lockMotor() {
+  Serial.println("Locking...");
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, HIGH);
+  analogWrite(ENA, 200);
+  delay(3000);
+  stopMotor();
+}
+
+void stopMotor() {
+  digitalWrite(IN1, LOW);
+  digitalWrite(IN2, LOW);
+}
+
+void longBuzzer() {
+  Serial.println("BUZZER ALERT!");
+  digitalWrite(buzzer, HIGH);
+  delay(5000);
+  digitalWrite(buzzer, LOW);
+}
